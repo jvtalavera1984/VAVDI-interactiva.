@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escala VAVDI — Desempeño Ocupacional</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', Arial, sans-serif;
+    background: #f0ede8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 16px 48px;
+    min-height: 100vh;
+  }
+
+  h1 {
+    font-size: clamp(1rem, 2.5vw, 1.4rem);
+    font-weight: 600;
+    color: #1a1a18;
+    letter-spacing: 0.3px;
+    text-align: center;
+    margin-bottom: 6px;
+  }
+  .subtitle {
+    font-size: 0.75rem;
+    color: #888;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .btn {
+    padding: 8px 20px;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-reset {
+    background: #d44;
+    color: white;
+  }
+  .btn-reset:hover { background: #b33; }
+  .btn-print {
+    background: #1a1a18;
+    color: white;
+  }
+  .btn-print:hover { background: #333; }
+  .btn-jpeg {
+    background: #2a6e3f;
+    color: white;
+  }
+  .btn-jpeg:hover { background: #1e5230; }
+  .btn-jpeg:disabled {
+    background: #aaa;
+    cursor: not-allowed;
+  }
+
+  /* SVG wrapper */
+  .chart-wrap {
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.1);
+    padding: 10px;
+    width: 100%;
+    max-width: 740px;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  /* Legend */
+  .legend-wrap {
+    margin-top: 20px;
+    background: white;
+    border-radius: 14px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+    padding: 18px 24px;
+    width: 100%;
+    max-width: 740px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .legend-col h3 {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #1a1a18;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .legend-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 6px;
+    font-size: 0.75rem;
+    color: #555;
+  }
+  .legend-swatch {
+    width: 18px; height: 18px;
+    border-radius: 4px;
+    border: 1px solid #ddd;
+    flex-shrink: 0;
+  }
+  .legend-type-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Tooltip */
+  #tooltip {
+    position: fixed;
+    background: #1a1a18;
+    color: white;
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-size: 0.75rem;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+    z-index: 100;
+    white-space: nowrap;
+  }
+
+  /* Attribution */
+  .attribution-wrap {
+    margin-top: 14px;
+    background: white;
+    border-radius: 14px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+    padding: 14px 24px;
+    width: 100%;
+    max-width: 740px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    text-align: center;
+  }
+  .attribution-wrap p {
+    font-size: 0.68rem;
+    color: #888;
+    line-height: 1.55;
+  }
+  .attribution-wrap a {
+    color: #777;
+    text-decoration: underline;
+  }
+  .attribution-wrap a:hover { color: #444; }
+
+  @media print {
+    body { background: white; padding: 10px; }
+    .toolbar, #tooltip { display: none; }
+    .chart-wrap { box-shadow: none; border: 1px solid #ddd; }
+    .legend-wrap { box-shadow: none; border: 1px solid #ddd; }
+    .attribution-wrap { box-shadow: none; border: 1px solid #ddd; }
+  }
+</style>
+</head>
+<body>
+
+<h1>ESCALA DE DESEMPEÑO OCUPACIONAL VAVDI</h1>
+<p class="subtitle">Haz clic en el nivel deseado para colorear los sectores correspondientes</p>
+
+<div class="toolbar">
+  <button class="btn btn-reset" id="btn-reset">Limpiar todo</button>
+  <button class="btn btn-print" onclick="window.print()">Imprimir / Guardar PDF</button>
+  <button class="btn btn-jpeg" id="btn-jpeg">Descargar JPEG</button>
+</div>
+
+<div class="chart-wrap">
+  <svg id="vavdi-svg" viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+
+<div class="legend-wrap">
+  <div class="legend-col">
+    <h3>Escala de Valoración</h3>
+    <div class="legend-row"><div class="legend-swatch" style="background:#e8e8e8;border-color:#ccc"></div> 1 — Autónomo / Funcional</div>
+    <div class="legend-row"><div class="legend-swatch" style="background:#b5b5b5;border-color:#999"></div> 2 — Bajo apoyo de terceros</div>
+    <div class="legend-row"><div class="legend-swatch" style="background:#7a7a7a;border-color:#666"></div> 3 — Mediano apoyo de terceros</div>
+    <div class="legend-row"><div class="legend-swatch" style="background:#3d3d3d;border-color:#222"></div> 4 — Alto apoyo de terceros</div>
+    <div class="legend-row"><div class="legend-swatch" style="background:#1a1a18;border-color:#000"></div> 5 — Dependiente / Disfuncional</div>
+  </div>
+  <div class="legend-col">
+    <h3>Tipo de actividad</h3>
+    <div class="legend-row"><div class="legend-type-dot" style="background:#4a90c4"></div> Actividades Básicas (A–F)</div>
+    <div class="legend-row"><div class="legend-type-dot" style="background:#c49a4a"></div> Actividades Instrumentales (G–P)</div>
+    <br>
+    <div class="legend-row" style="font-size:0.7rem;color:#aaa;">
+      Haz clic en el mismo nivel para deseleccionar
+    </div>
+  </div>
+</div>
+
+<div class="attribution-wrap">
+  <p>Escala elaborada por Mariel Pellegrini: "Pellegrini, M. (2009 / 2006). Valoración de las Actividades de la Vida Diaria e Instrumentales (VAVDI). Estudio de investigación clínica, Alpha ocupacional. Buenos Aires."</p>
+  <p>Herramienta elaborada por José Vicente García, Terapeuta Ocupacional nº colegiado COTOCV 44600098. 2026.</p>
+  <p><em>VAVDI interactiva</em> is licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></p>
+</div>
+
+<div id="tooltip"></div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────
+const CX = 400, CY = 400;
+const GAP_DEG = 1.5; // gap between sectors
+
+// 5 ring radii (inner to outer per level)
+const rings = [
+  { r1: 58,  r2: 110 },  // level 1
+  { r1: 110, r2: 162 },  // level 2
+  { r1: 162, r2: 214 },  // level 3
+  { r1: 214, r2: 258 },  // level 4
+  { r1: 258, r2: 296 },  // level 5
+];
+
+const items = [
+  {letra:"A", nombre:"Bañarse, ducharse",         type:'basic'},
+  {letra:"B", nombre:"Cuidado intestino/vejiga",  type:'basic'},
+  {letra:"C", nombre:"Higiene y arreglo",         type:'basic'},
+  {letra:"D", nombre:"Vestirse",                  type:'basic'},
+  {letra:"E", nombre:"Alimentación",              type:'basic'},
+  {letra:"F", nombre:"Movilidad funcional",       type:'basic'},
+  {letra:"G", nombre:"Gestión comunicación",      type:'instrumental'},
+  {letra:"H", nombre:"Movilidad comunidad",       type:'instrumental'},
+  {letra:"I", nombre:"Manejo finanzas",           type:'instrumental'},
+  {letra:"J", nombre:"Manejo salud",              type:'instrumental'},
+  {letra:"K", nombre:"Manejo del hogar",          type:'instrumental'},
+  {letra:"L", nombre:"Preparación comida",        type:'instrumental'},
+  {letra:"M", nombre:"Limpieza baño",             type:'instrumental'},
+  {letra:"N", nombre:"Seguridad/emergencia",      type:'instrumental'},
+  {letra:"O", nombre:"Mantenimiento ropa",        type:'instrumental'},
+  {letra:"P", nombre:"Ir de compras",             type:'instrumental'},
+];
+
+const N = items.length;
+const sliceDeg = 360 / N;
+
+// Colors for filled levels
+const fillColors = ['#e0e0e0','#b0b0b0','#787878','#3a3a3a','#1a1a18'];
+// Hover color for empty
+const emptyFill = '#f4f2ee';
+const emptyStroke = '#d0cdc8';
+// Basic vs instrumental indicator tints (for the separator ring)
+const basicBorder = '#4a90c4';
+const instBorder  = '#c49a4a';
+
+// State: selected level per item (0 = none)
+const state = {};
+items.forEach(it => state[it.letra] = 0);
+
+// ── HELPERS ─────────────────────────────────────
+function toRad(deg) { return deg * Math.PI / 180; }
+
+function polarXY(cx, cy, r, deg) {
+  const a = toRad(deg - 90); // 0 = top
+  return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
+}
+
+function arcPath(cx, cy, r1, r2, aDeg, bDeg) {
+  const s1 = polarXY(cx, cy, r1, aDeg);
+  const e1 = polarXY(cx, cy, r1, bDeg);
+  const s2 = polarXY(cx, cy, r2, aDeg);
+  const e2 = polarXY(cx, cy, r2, bDeg);
+  const lg = (bDeg - aDeg) > 180 ? 1 : 0;
+  return [
+    `M ${s1.x.toFixed(3)} ${s1.y.toFixed(3)}`,
+    `A ${r1} ${r1} 0 ${lg} 1 ${e1.x.toFixed(3)} ${e1.y.toFixed(3)}`,
+    `L ${e2.x.toFixed(3)} ${e2.y.toFixed(3)}`,
+    `A ${r2} ${r2} 0 ${lg} 0 ${s2.x.toFixed(3)} ${s2.y.toFixed(3)}`,
+    `Z`
+  ].join(' ');
+}
+
+// ── BUILD SVG ────────────────────────────────────
+const svgEl = document.getElementById('vavdi-svg');
+const svgNS = 'http://www.w3.org/2000/svg';
+
+function mkEl(tag, attrs) {
+  const el = document.createElementNS(svgNS, tag);
+  Object.entries(attrs).forEach(([k,v]) => el.setAttribute(k, v));
+  return el;
+}
+
+// Background circle
+svgEl.appendChild(mkEl('circle', {cx:CX, cy:CY, r:310, fill:'#fafafa', stroke:'#e0ddd8', 'stroke-width':'1'}));
+
+// Build sectors
+items.forEach((item, idx) => {
+  const centerAngle = idx * sliceDeg;
+  const startAngle = centerAngle - sliceDeg/2 + GAP_DEG/2;
+  const endAngle   = centerAngle + sliceDeg/2 - GAP_DEG/2;
+
+  const g = mkEl('g', { id: `group-${item.letra}` });
+
+  for (let lvl = 1; lvl <= 5; lvl++) {
+    const { r1, r2 } = rings[lvl - 1];
+    const path = mkEl('path', {
+      id: `${item.letra}-${lvl}`,
+      d: arcPath(CX, CY, r1, r2, startAngle, endAngle),
+      fill: emptyFill,
+      stroke: 'white',
+      'stroke-width': '1.5',
+      style: 'cursor:pointer; transition: opacity 0.12s;'
+    });
+
+    path.addEventListener('click', () => handleClick(item.letra, lvl));
+    path.addEventListener('mouseenter', (e) => {
+      showTooltip(e, `${item.letra}) ${item.nombre} — Nivel ${lvl}`);
+    });
+    path.addEventListener('mousemove', (e) => moveTooltip(e));
+    path.addEventListener('mouseleave', hideTooltip);
+
+    g.appendChild(path);
+  }
+
+  // Number labels inside each ring
+  for (let lvl = 1; lvl <= 5; lvl++) {
+    const { r1, r2 } = rings[lvl - 1];
+    const rm = (r1 + r2) / 2;
+    const pos = polarXY(CX, CY, rm, centerAngle);
+    const txt = mkEl('text', {
+      x: pos.x, y: pos.y,
+      'text-anchor': 'middle',
+      'dominant-baseline': 'central',
+      'font-size': '9',
+      'font-family': 'Inter, Arial, sans-serif',
+      fill: '#999',
+      'pointer-events': 'none',
+      id: `num-${item.letra}-${lvl}`
+    });
+    txt.textContent = lvl;
+    g.appendChild(txt);
+  }
+
+  svgEl.appendChild(g);
+});
+
+// Type separator ring (thin arc showing basic vs instrumental)
+const typeRingR = 304;
+const typeRingWidth = 5;
+items.forEach((item, idx) => {
+  const centerAngle = idx * sliceDeg;
+  const startAngle = centerAngle - sliceDeg/2 + GAP_DEG/2;
+  const endAngle   = centerAngle + sliceDeg/2 - GAP_DEG/2;
+  const color = item.type === 'basic' ? basicBorder : instBorder;
+  const arc = mkEl('path', {
+    d: arcPath(CX, CY, typeRingR, typeRingR + typeRingWidth, startAngle, endAngle),
+    fill: color,
+    stroke: 'none',
+    opacity: '0.7'
+  });
+  svgEl.appendChild(arc);
+});
+
+// Divider lines between sectors
+items.forEach((_, idx) => {
+  const angle = idx * sliceDeg - sliceDeg/2;
+  const inner = polarXY(CX, CY, rings[0].r1, angle);
+  const outer = polarXY(CX, CY, rings[4].r2 + 14, angle);
+  svgEl.appendChild(mkEl('line', {
+    x1: inner.x, y1: inner.y, x2: outer.x, y2: outer.y,
+    stroke: '#d8d5cf', 'stroke-width': '0.8'
+  }));
+});
+
+// Center circle with title
+svgEl.appendChild(mkEl('circle', {cx:CX, cy:CY, r:rings[0].r1 - 2, fill:'white', stroke:'#e0ddd8', 'stroke-width':'1.5'}));
+const centerLines = ['VAVDI'];
+centerLines.forEach((line, i) => {
+  const t = mkEl('text', {
+    x: CX, y: CY + (i - (centerLines.length-1)/2) * 14,
+    'text-anchor': 'middle', 'dominant-baseline': 'central',
+    'font-size': '11', 'font-weight': '600',
+    'font-family': 'Inter, Arial, sans-serif', fill: '#555'
+  });
+  t.textContent = line;
+  svgEl.appendChild(t);
+});
+
+// Ring labels (1–5) at the right edge reference line (top)
+rings.forEach(({r1, r2}, i) => {
+  const rm = (r1 + r2) / 2;
+  // Place a tiny label at angle = -90 (top) between sectors
+  const pos = polarXY(CX, CY, rm, -8);
+  const t = mkEl('text', {
+    x: pos.x, y: pos.y,
+    'text-anchor': 'middle', 'dominant-baseline': 'central',
+    'font-size': '8', fill: '#bbb',
+    'font-family': 'Inter, Arial, sans-serif',
+    'pointer-events': 'none'
+  });
+  // t.textContent = i + 1;
+  // svgEl.appendChild(t);
+});
+
+// Item labels (outside ring)
+items.forEach((item, idx) => {
+  const centerAngle = idx * sliceDeg;
+  const labelR = typeRingR + typeRingWidth + 18;
+  const pos = polarXY(CX, CY, labelR, centerAngle);
+
+  // Rotation angle for readability
+  let rot = centerAngle;
+  if (rot > 90 && rot < 270) rot += 180; // flip bottom labels
+
+  const t = mkEl('text', {
+    x: pos.x, y: pos.y,
+    'text-anchor': 'middle',
+    'dominant-baseline': 'central',
+    'font-size': '10',
+    'font-weight': '500',
+    'font-family': 'Inter, Arial, sans-serif',
+    fill: '#2a2a28',
+    transform: `rotate(${rot}, ${pos.x}, ${pos.y})`,
+    'pointer-events': 'none'
+  });
+  t.textContent = `${item.letra}) ${item.nombre}`;
+  svgEl.appendChild(t);
+});
+
+// ── INTERACTIONS ─────────────────────────────────
+function handleClick(letra, lvl) {
+  if (state[letra] === lvl) {
+    state[letra] = 0; // toggle off
+  } else {
+    state[letra] = lvl;
+  }
+  updateItem(letra);
+}
+
+function updateItem(letra) {
+  const sel = state[letra];
+  for (let lvl = 1; lvl <= 5; lvl++) {
+    const path = document.getElementById(`${letra}-${lvl}`);
+    const numTxt = document.getElementById(`num-${letra}-${lvl}`);
+    if (!path) continue;
+    if (sel > 0 && lvl <= sel) {
+      path.setAttribute('fill', fillColors[lvl - 1]);
+      path.setAttribute('stroke', 'white');
+      if (numTxt) {
+        numTxt.setAttribute('fill', lvl <= 2 ? '#555' : '#ccc');
+        numTxt.setAttribute('font-weight', '500');
+      }
+    } else {
+      path.setAttribute('fill', emptyFill);
+      path.setAttribute('stroke', 'white');
+      if (numTxt) {
+        numTxt.setAttribute('fill', '#bbb');
+        numTxt.setAttribute('font-weight', '400');
+      }
+    }
+  }
+}
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  items.forEach(item => {
+    state[item.letra] = 0;
+    updateItem(item.letra);
+  });
+});
+
+// ── JPEG DOWNLOAD ────────────────────────────────
+document.getElementById('btn-jpeg').addEventListener('click', () => {
+  const btn = document.getElementById('btn-jpeg');
+  btn.disabled = true;
+  btn.textContent = 'Generando…';
+
+  // Clone SVG and add white background rect for JPEG
+  const svgOrig = document.getElementById('vavdi-svg');
+  const svgClone = svgOrig.cloneNode(true);
+
+  // Add legend block inside the SVG clone (below the chart)
+  const legendGroup = document.createElementNS(svgNS, 'g');
+  legendGroup.setAttribute('transform', 'translate(30, 820)');
+
+  const legendItems = [
+    { color: '#e0e0e0', text: '1 — Autónomo / Funcional' },
+    { color: '#b0b0b0', text: '2 — Bajo apoyo de terceros' },
+    { color: '#787878', text: '3 — Mediano apoyo de terceros' },
+    { color: '#3a3a3a', text: '4 — Alto apoyo de terceros' },
+    { color: '#1a1a18', text: '5 — Dependiente / Disfuncional' },
+  ];
+
+  const titleTxt = document.createElementNS(svgNS, 'text');
+  titleTxt.setAttribute('x', '0'); titleTxt.setAttribute('y', '0');
+  titleTxt.setAttribute('font-size', '14'); titleTxt.setAttribute('font-weight', '600');
+  titleTxt.setAttribute('font-family', 'Arial, sans-serif'); titleTxt.setAttribute('fill', '#1a1a18');
+  titleTxt.textContent = 'Escala de Valoración VAVDI';
+  legendGroup.appendChild(titleTxt);
+
+  legendItems.forEach((item, i) => {
+    const x = (i % 3) * 245;
+    const y = Math.floor(i / 3) * 28 + 22;
+    const rect = document.createElementNS(svgNS, 'rect');
+    rect.setAttribute('x', x); rect.setAttribute('y', y - 12);
+    rect.setAttribute('width', '16'); rect.setAttribute('height', '16');
+    rect.setAttribute('rx', '3'); rect.setAttribute('fill', item.color);
+    rect.setAttribute('stroke', '#ccc'); rect.setAttribute('stroke-width', '0.5');
+    legendGroup.appendChild(rect);
+
+    const t = document.createElementNS(svgNS, 'text');
+    t.setAttribute('x', x + 22); t.setAttribute('y', y);
+    t.setAttribute('font-size', '11'); t.setAttribute('font-family', 'Arial, sans-serif');
+    t.setAttribute('fill', '#444'); t.setAttribute('dominant-baseline', 'central');
+    t.textContent = item.text;
+    legendGroup.appendChild(t);
+  });
+
+  // Basic/Instrumental row
+  const typeItems = [
+    { color: '#4a90c4', text: 'Actividades Básicas (A–F)' },
+    { color: '#c49a4a', text: 'Actividades Instrumentales (G–P)' },
+  ];
+  typeItems.forEach((item, i) => {
+    const x = i * 245;
+    const y = 80;
+    const circle = document.createElementNS(svgNS, 'circle');
+    circle.setAttribute('cx', x + 8); circle.setAttribute('cy', y - 4);
+    circle.setAttribute('r', '7'); circle.setAttribute('fill', item.color);
+    legendGroup.appendChild(circle);
+
+    const t = document.createElementNS(svgNS, 'text');
+    t.setAttribute('x', x + 22); t.setAttribute('y', y - 4);
+    t.setAttribute('font-size', '11'); t.setAttribute('font-family', 'Arial, sans-serif');
+    t.setAttribute('fill', '#444'); t.setAttribute('dominant-baseline', 'central');
+    t.textContent = item.text;
+    legendGroup.appendChild(t);
+  });
+
+  svgClone.appendChild(legendGroup);
+
+  // Expand viewBox to include legend area
+  svgClone.setAttribute('viewBox', '0 0 800 930');
+  svgClone.setAttribute('width', '800');
+  svgClone.setAttribute('height', '930');
+
+  // White background
+  const bgRect = document.createElementNS(svgNS, 'rect');
+  bgRect.setAttribute('x', '0'); bgRect.setAttribute('y', '0');
+  bgRect.setAttribute('width', '800'); bgRect.setAttribute('height', '930');
+  bgRect.setAttribute('fill', 'white');
+  svgClone.insertBefore(bgRect, svgClone.firstChild);
+
+  // Add title text at top
+  const titleEl = document.createElementNS(svgNS, 'text');
+  titleEl.setAttribute('x', '400'); titleEl.setAttribute('y', '14');
+  titleEl.setAttribute('text-anchor', 'middle');
+  titleEl.setAttribute('font-size', '13'); titleEl.setAttribute('font-weight', '600');
+  titleEl.setAttribute('font-family', 'Arial, sans-serif'); titleEl.setAttribute('fill', '#1a1a18');
+  titleEl.textContent = 'ESCALA DE DESEMPEÑO OCUPACIONAL VAVDI';
+  svgClone.insertBefore(titleEl, svgClone.children[1]);
+
+  // Serialize SVG to string
+  const serializer = new XMLSerializer();
+  const svgStr = serializer.serializeToString(svgClone);
+  const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(svgBlob);
+
+  const img = new Image();
+  img.onload = () => {
+    const scale = 2; // 2x resolution for crisp JPEG
+    const canvas = document.createElement('canvas');
+    canvas.width  = 800 * scale;
+    canvas.height = 930 * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.scale(scale, scale);
+    ctx.drawImage(img, 0, 0, 800, 930);
+    URL.revokeObjectURL(url);
+
+    canvas.toBlob(blob => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'VAVDI_Escala.jpg';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      btn.disabled = false;
+      btn.textContent = 'Descargar JPEG';
+    }, 'image/jpeg', 0.95);
+  };
+  img.onerror = () => {
+    alert('Error al generar la imagen. Prueba desde un navegador diferente.');
+    btn.disabled = false;
+    btn.textContent = 'Descargar JPEG';
+  };
+  img.src = url;
+});
+
+// ── TOOLTIP ──────────────────────────────────────
+const tooltip = document.getElementById('tooltip');
+
+function showTooltip(e, text) {
+  tooltip.textContent = text;
+  tooltip.style.opacity = '1';
+  moveTooltip(e);
+}
+function moveTooltip(e) {
+  tooltip.style.left = (e.clientX + 14) + 'px';
+  tooltip.style.top  = (e.clientY - 28) + 'px';
+}
+function hideTooltip() {
+  tooltip.style.opacity = '0';
+}
+</script>
+</body>
+</html>
